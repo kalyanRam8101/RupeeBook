@@ -42,6 +42,6 @@ With one emulator running, install with **adb -e install -r app/build/outputs/ap
 - The work-managed phone blocked installation; its settings were not changed. Real Axis/SBI app notification wording still needs confirmation against those apps.
 - The source ZIP does not contain the previous signing key, APK, emulator image, local database, or personal SMS.
 - The four dashboard tabs were opened in the Android 14 emulator. The Credit tab showed the synthetic ₹725 incoming credit; Debit showed the ₹50 purchase; Upcoming showed an empty state when there were no dated future alerts. Accounts exposes the captured-flow graph and access controls.
-- Five synthetic account/card identifiers were checked in one emulator ledger. The account graph listed each separately; the spending pie grouped Axis Bank at ₹255 and SBI Card at ₹350 (₹605 total), excluding the ₹725 incoming credit. See **TEST_REPORT.md**.
+- Five synthetic account/card identifiers were checked in one emulator ledger. Credit and Debit each show a bank breakdown below the total: Axis Bank ₹725 + SBI Card ₹120 = ₹845 credit; Axis Bank ₹255 + SBI Card ₹350 = ₹605 debit. See **TEST_REPORT.md**.
 
 See **AGENTS.md** for the coding handoff.

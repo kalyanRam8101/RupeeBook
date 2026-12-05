@@ -208,7 +208,26 @@ public final class MainActivity extends Activity {
             if(row.moveToFirst()){total=row.getLong(0);count=row.getInt(1);}
         }catch(RuntimeException ignored){}
         addAmountHero(page,heading.toUpperCase(Locale.ROOT),total,count+" captured alerts this month");
+        addBankBreakdown(page,filter,bounds,total);
         addStoredAlertList(listTitle,"SELECT bank,instrument,last4,kind,paise,stamp FROM alert WHERE "+filter+" ORDER BY stamp DESC LIMIT 100",null,empty);
+    }
+    void addBankBreakdown(LinearLayout parent,String filter,long[] bounds,long total){
+        LinearLayout card=panel(parent);card.addView(label("By bank this month",18,NAVY,true));
+        card.addView(label("Amounts reconcile with the total above",12,MUTED,false));
+        String sql="SELECT bank,SUM(paise) FROM alert WHERE "+filter+" AND stamp>=? AND stamp<? GROUP BY bank HAVING SUM(paise)>0 ORDER BY SUM(paise) DESC";
+        try(Store helper=new Store(this);Cursor rows=helper.getReadableDatabase().rawQuery(sql,new String[]{String.valueOf(bounds[0]),String.valueOf(bounds[1])})){
+            if(!rows.moveToFirst()){card.addView(label("No bank totals captured this month yet.",14,MUTED,false));return;}
+            do{
+                String bank=rows.getString(0);long amount=rows.getLong(1);
+                LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(0,dp(8),0,dp(8));
+                View swatch=new View(this);swatch.setBackground(roundShape(bankColor(bank),dp(6)));line.addView(swatch,new LinearLayout.LayoutParams(dp(12),dp(12)));
+                TextView bankName=label(bank,15,NAVY,true);LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,-2,1);nameParams.leftMargin=dp(10);line.addView(bankName,nameParams);
+                LinearLayout valueColumn=column();valueColumn.setGravity(Gravity.RIGHT);
+                TextView value=label(money(animateAmounts?0:amount),15,NAVY,true);value.setGravity(Gravity.RIGHT);valueColumn.addView(value);
+                TextView share=label(percent(amount,total),11,MUTED,false);share.setGravity(Gravity.RIGHT);valueColumn.addView(share);line.addView(valueColumn);
+                card.addView(line);if(animateAmounts)rollAmount(value,amount);
+            }while(rows.moveToNext());
+        }catch(RuntimeException e){card.addView(label("Bank totals are unavailable right now.",14,MUTED,false));}
     }
     void renderUpcomingTab(){
         if(sample){renderSampleEvents("Upcoming examples",new String[]{"Statement due · ₹1,250.00\nSBI Card •9012 · 20 Dec","Upcoming autopay · ₹250.00\nAxis Bank · Account •1234 · 20 Dec"});page.addView(label("Only explicitly dated alerts are shown. Subscriptions are not inferred from repeated past purchases.",12,MUTED,false));return;}

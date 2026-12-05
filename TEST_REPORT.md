@@ -1,7 +1,7 @@
 # RupeeBook synthetic test report
 
 **Run date:** 2026-12-06  
-**Result:** 43/43 parser use cases passed; Android 14 emulator checks passed for the listed synthetic flows, five account identifiers, and all four dashboard tabs.
+**Result:** 43/43 parser use cases passed; Android 14 emulator checks passed for the listed synthetic flows, five account identifiers, bank breakdowns, and all four dashboard tabs.
 
 All alert text and amounts in this run were synthetic. No real messages, OTPs, card numbers, or bank accounts were used.
 
@@ -82,7 +82,10 @@ Test environment: `RupeeBookTest`, Android 14 / API 34 ARM64 AVD, Pixel 2 profil
 | Multi-account debit total | Debit tab rolled to ₹605.00 across four outgoing alerts | PASS |
 | Reimport after synthetic account alerts | 6 SMS checked, 0 new supported alerts saved; no duplicate rows | PASS |
 | Tab total animation | Headline totals rolled to the captured credit, debit, upcoming and spending totals on tab selection | PASS |
+| Credit total by bank | ₹845.00 total: Axis Bank ₹725.00 and SBI Card ₹120.00 | PASS |
+| Debit total by bank | ₹605.00 total: Axis Bank ₹255.00 and SBI Card ₹350.00 | PASS |
+| Reimport after SBI Card refund alert | 7 SMS checked, 0 new supported alerts saved; totals unchanged | PASS |
 
 The notification test used a temporary synthetic app with the allowlisted Axis package name; that test app was uninstalled afterward. This verifies package filtering and listener parsing, but does not verify notification wording from the real Axis or SBI Card apps. No real bank apps or accounts were used.
 
-For the multi-account run, three temporary synthetic SMS alerts were injected into the emulator. The existing synthetic Axis purchase and incoming credit remained in the local test ledger. The pie's bank sums and the five account identifiers were read back from the app's accessible chart descriptions; no production or personal records were involved.
+For the multi-account run, four temporary synthetic SMS alerts were injected into the emulator, including an SBI Card refund. The existing synthetic Axis purchase and incoming credit remained in the local test ledger. Bank totals and the five account identifiers were read back from the app UI and accessible chart descriptions; no production or personal records were involved.
