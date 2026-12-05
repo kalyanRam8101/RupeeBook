@@ -53,4 +53,3 @@ final class Store extends SQLiteOpenHelper {
         return new int[]{read,added};
     }
 }
-

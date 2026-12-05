@@ -1,14 +1,51 @@
+# Gradle and Android build output
 .gradle/
 **/build/
+/captures/
+/.externalNativeBuild/
+/.cxx/
 local.properties
+
+# IDE and machine-specific files
 .idea/
 *.iml
-*.apk
-*.aab
+.DS_Store
+Thumbs.db
+
+# Local secrets and signing credentials
+.env
+.env.*
+!.env.example
+/secrets/
+*.secrets
+*.secret
+key.properties
+keystore.properties
+credentials.properties
 *.jks
 *.keystore
 *.p12
+*.pfx
+*.pem
+*.key
+
+# Generated packages and compiled files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
 *.idsig
+
+# Local finance data and database sidecar files
 *.db
 *.db-*
-.env
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
+replay_pid*

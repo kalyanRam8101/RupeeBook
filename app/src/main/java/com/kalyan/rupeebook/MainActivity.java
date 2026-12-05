@@ -151,4 +151,3 @@ public final class MainActivity extends Activity {
         y.addView(label("Statement due · ₹1,250.00\nDue 20 December · example",14,MUTED,false));
     }
 }
-

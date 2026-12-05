@@ -8,8 +8,8 @@ Native Android app for reading supported Axis Bank and SBI Card SMS alerts, loca
 2. Install **Android SDK Platform 35**, **Build-Tools 35.0.0** and **Platform-Tools**. The simplest setup is through **Android Studio → SDK Manager**; you can still edit and build the project in VS Code. Accept the SDK licenses there. Set **ANDROID_HOME** to the SDK directory and add its **platform-tools** folder to your PATH if you want to use **adb**.
 3. Extract the ZIP and open the **RupeeBook** folder (the one containing **settings.gradle**) in VS Code. In its terminal:
 
-   Windows PowerShell: **.\gradlew.bat :app:assembleDebug :app:parserSmoke**  
-   macOS/Linux: **./gradlew :app:assembleDebug :app:parserSmoke**
+   - Windows PowerShell: **.\gradlew.bat :app:assembleDebug :app:parserSmoke**
+   - macOS/Linux: **./gradlew :app:assembleDebug :app:parserSmoke**
 
    If the launcher lost its executable bit on macOS/Linux, run **chmod +x gradlew** first. You can also use VS Code's **Terminal → Run Task** and pick a RupeeBook task.
 

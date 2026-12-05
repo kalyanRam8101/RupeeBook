@@ -31,4 +31,3 @@ public final class Incoming extends BroadcastReceiver {
         },"bank-sms").start();
     }
 }
-
