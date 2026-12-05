@@ -28,7 +28,10 @@ final class Parser {
     }
     static Entry parse(String sender,String body) {
         String b=bank(sender);
-        if(b.isEmpty()||body==null) return null;
+        return parseBank(b,body);
+    }
+    static Entry parseBank(String b,String body) {
+        if(b==null||(!b.equals("Axis Bank")&&!b.equals("SBI Card"))||body==null) return null;
         String s=body.replace('\u00a0',' ').replaceAll("\\s+"," ").trim();
         if(has(s,"\\b(?:otp|one[ -]time password|verification code|declined|failed|unsuccessful|not processed|not completed|not debited)\\b")) return null;
         boolean tag=has(s,"\\bfastag\\b");
@@ -41,7 +44,7 @@ final class Parser {
         else if(has(s,"\\b(?:transfer(?:red)?\\s+to\\s+self|own\\s+account|self\\s+transfer)\\b")) kind="Transfer";
         else if(mandate&&has(s,"\\b(?:will be|scheduled|upcoming)\\b")) kind="Upcoming autopay";
         else if(has(s,"\\b(?:spent|debited|withdrawn|used|paid)\\b")&&!has(s,"\\bwill be\\s+(?:debited|paid)\\b")) kind=tag?"Toll":"Debit";
-        else if(has(s,"\\bcredited\\b")) kind="Credit";
+        else if(has(s,"\\b(?:credited|received|deposited)\\b")||has(s,"\\b(?:money|funds)\\s+(?:sent|transferred)\\s+to\\s+you\\b")||has(s,"\\btransfer(?:red)?\\s+from\\b")) kind="Credit";
         else if(statement) kind="Statement due";
         else return null;
 

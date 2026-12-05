@@ -30,7 +30,7 @@ tasks.register('compileParserSmoke', JavaCompile) {
 }
 tasks.register('parserSmoke', JavaExec) {
     group = 'verification'
-    description = 'Runs synthetic bank SMS parser tests.'
+    description = 'Runs synthetic SMS and bank notification alert parser cases.'
     dependsOn 'compileParserSmoke'
     classpath = files(parserSmokeClasses)
     mainClass.set('com.kalyan.rupeebook.ParserSmoke')
