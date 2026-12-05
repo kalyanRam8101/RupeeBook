@@ -1,5 +1,6 @@
 package com.kalyan.rupeebook;
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
@@ -17,6 +18,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.*;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.*;
 import java.math.BigDecimal;
@@ -34,12 +36,13 @@ public final class MainActivity extends Activity {
     static final String[] TAB_NAMES={"Accounts","Credit","Debit","Upcoming"};
     static final String[] TAB_GLYPHS={"▤","↑","↓","◷"};
     ScrollView pageScroll;
-    LinearLayout page,bottomNav;
+    LinearLayout page,topTabs;
     LinearLayout[] navItems=new LinearLayout[4];
     TextView[] navGlyphs=new TextView[4],navLabels=new TextView[4];
     TextView status,live,recent,notificationStatus;
     Button access,scan,notificationAccessButton;
     volatile boolean importing;
+    boolean animateAmounts;
     boolean sample=false;
     int selectedTab=ACCOUNTS;
     String importNote="";
@@ -61,38 +64,42 @@ public final class MainActivity extends Activity {
         TextView offline=label("OFFLINE",10,GREEN,true);offline.setLetterSpacing(.08f);offline.setPadding(dp(10),dp(7),dp(10),dp(7));offline.setBackground(roundShape(0xffe3f1ed,dp(12)));brandRow.addView(offline);
         shell.addView(brandRow);
         shell.addView(label("Private finance · stored on this device",12,MUTED,false));
+        createNavigation(shell);
         pageScroll=new ScrollView(this);pageScroll.setFillViewport(true);pageScroll.setClipToPadding(false);pageScroll.setBackgroundColor(BACK);
         page=column();page.setPadding(0,dp(8),0,dp(20));pageScroll.addView(page);
-        LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1);scrollParams.topMargin=dp(4);shell.addView(pageScroll,scrollParams);
-        bottomNav=new LinearLayout(this);bottomNav.setGravity(Gravity.CENTER);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(0,dp(5),0,dp(5));bottomNav.setBackgroundColor(Color.WHITE);bottomNav.setElevation(dp(10));
-        shell.addView(bottomNav,new LinearLayout.LayoutParams(-1,-2));
-        createNavigation();setContentView(shell);renderTab(false);
+        LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1);scrollParams.topMargin=dp(3);shell.addView(pageScroll,scrollParams);
+        setContentView(shell);renderTab(false);
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putInt("selectedTab",selectedTab);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();repeat.removeCallbacks(refresh);repeat.post(refresh);}
     @Override protected void onPause(){repeat.removeCallbacks(refresh);super.onPause();}
 
-    void createNavigation(){
+    void createNavigation(LinearLayout shell){
+        topTabs=new LinearLayout(this);topTabs.setGravity(Gravity.CENTER);topTabs.setOrientation(LinearLayout.HORIZONTAL);topTabs.setPadding(dp(5),dp(5),dp(5),dp(5));
+        topTabs.setBackground(roundShape(Color.WHITE,dp(20)));topTabs.setElevation(dp(3));
+        LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,-2);navParams.topMargin=dp(12);navParams.bottomMargin=dp(5);
         for(int i=0;i<TAB_NAMES.length;i++){
             final int index=i;LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(dp(2),dp(5),dp(2),dp(5));
-            TextView glyph=label(TAB_GLYPHS[i],19,MUTED,true);glyph.setGravity(Gravity.CENTER);glyph.setPadding(0,0,0,0);item.addView(glyph);
-            TextView title=label(TAB_NAMES[i],11,MUTED,false);title.setGravity(Gravity.CENTER);title.setPadding(0,0,0,0);item.addView(title);
+            TextView glyph=label(TAB_GLYPHS[i],16,MUTED,true);glyph.setGravity(Gravity.CENTER);glyph.setPadding(0,0,0,0);item.addView(glyph);
+            TextView title=label(TAB_NAMES[i],11,MUTED,false);title.setGravity(Gravity.CENTER);title.setPadding(0,0,0,0);title.setSingleLine(true);item.addView(title);
             item.setClickable(true);item.setFocusable(true);item.setContentDescription(TAB_NAMES[i]);item.setOnClickListener(v->selectTab(index));
             navItems[i]=item;navGlyphs[i]=glyph;navLabels[i]=title;
-            bottomNav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            topTabs.addView(item,new LinearLayout.LayoutParams(0,dp(54),1));
         }
+        shell.addView(topTabs,navParams);
     }
     void selectTab(int tab){if(tab==selectedTab)return;selectedTab=tab;sample=false;renderTab(true);}
     void updateNavigation(){
         for(int i=0;i<navItems.length;i++){
-            boolean selected=i==selectedTab;navGlyphs[i].setTextColor(selected?GREEN:MUTED);navLabels[i].setTextColor(selected?GREEN:MUTED);
+            boolean selected=i==selectedTab;navGlyphs[i].setTextColor(selected?Color.WHITE:MUTED);navLabels[i].setTextColor(selected?Color.WHITE:MUTED);
             navLabels[i].setTypeface(Typeface.DEFAULT,selected?Typeface.BOLD:Typeface.NORMAL);
             navItems[i].setSelected(selected);
-            navItems[i].setBackground(rippleBackground(selected?0xffedf5f2:Color.WHITE,0,selected?0x220f766e:0x110f766e,dp(14)));
+            navItems[i].setBackground(rippleBackground(selected?NAVY:Color.TRANSPARENT,0,selected?0x44ffffff:0x220f766e,dp(15)));
         }
     }
     void renderTab(boolean animate){
         if(page==null)return;
+        animateAmounts=animate;
         page.removeAllViews();status=live=recent=notificationStatus=null;access=scan=notificationAccessButton=null;
         if(animate){page.animate().cancel();page.setAlpha(0f);page.setTranslationY(dp(8));}
         String heading=selectedTab==UPCOMING?"Upcoming & subscriptions":TAB_NAMES[selectedTab];
@@ -111,8 +118,26 @@ public final class MainActivity extends Activity {
     }
 
     void renderAccounts(){
+        ArrayList<BankSpend> spending=sample?sampleBankSpending():loadBankSpending();
+        long totalSpend=0;for(BankSpend bank:spending)totalSpend+=bank.paise;
+        String spendingCaption=spending.isEmpty()?"Waiting for the first supported outgoing alert":spending.size()+" bank"+(spending.size()==1?"":"s")+" · all captured history";
+        addAmountHero(page,"TOTAL CAPTURED SPENDING",totalSpend,spendingCaption);
+        LinearLayout piePanel=panel(page);piePanel.addView(label("Expenditure by bank",18,NAVY,true));
+        piePanel.addView(label("Purchases, debit, UPI and toll alerts",12,MUTED,false));
+        if(spending.isEmpty())piePanel.addView(label("Spending by bank will appear when a supported outgoing alert is captured.",14,MUTED,false));
+        else{
+            piePanel.addView(new BankPieChart(spending),new LinearLayout.LayoutParams(-1,dp(204)));
+            for(BankSpend bank:spending){
+                LinearLayout legendRow=new LinearLayout(this);legendRow.setGravity(Gravity.CENTER_VERTICAL);legendRow.setPadding(0,dp(4),0,dp(4));
+                View swatch=new View(this);swatch.setBackground(roundShape(bank.color,dp(5)));legendRow.addView(swatch,new LinearLayout.LayoutParams(dp(11),dp(11)));
+                TextView bankName=label(bank.bank,14,NAVY,true);LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,-2,1);nameParams.leftMargin=dp(9);legendRow.addView(bankName,nameParams);
+                legendRow.addView(label(money(bank.paise)+"  "+percent(bank.paise,totalSpend),13,MUTED,false));piePanel.addView(legendRow);
+            }
+        }
+        piePanel.addView(label("All captured history. Repayments and transfers are excluded; this is not a live balance.",12,MUTED,false));
+
         LinearLayout graph=panel(page);graph.addView(label("Captured flow by account",18,NAVY,true));
-        graph.addView(label("Green: credits and refunds   ·   Navy: purchases, debits and tolls",12,MUTED,false));
+        graph.addView(label("Incoming credits and refunds · outgoing purchases, debits and tolls",12,MUTED,false));
         ArrayList<AccountFlow> flows=sample?sampleFlows():loadAccountFlows();
         if(flows.isEmpty())graph.addView(label("Matched account details will appear after supported alerts with a known last four digits.",14,MUTED,false));
         else graph.addView(new AccountFlowChart(flows),new LinearLayout.LayoutParams(-1,-2));
@@ -128,6 +153,24 @@ public final class MainActivity extends Activity {
     ArrayList<AccountFlow> sampleFlows(){
         ArrayList<AccountFlow> result=new ArrayList<>();result.add(new AccountFlow("Axis Bank","Credit card","4535",0,10000));result.add(new AccountFlow("SBI Card","Credit card","9012",125000,35000));return result;
     }
+    ArrayList<BankSpend> sampleBankSpending(){
+        ArrayList<BankSpend> result=new ArrayList<>();result.add(new BankSpend("Axis Bank",10000,0xff0f766e));result.add(new BankSpend("SBI Card",35000,0xfff4a261));return result;
+    }
+    ArrayList<BankSpend> loadBankSpending(){
+        ArrayList<BankSpend> result=new ArrayList<>();
+        String sql="SELECT bank,SUM(paise) FROM alert WHERE kind IN ('Purchase','Debit','UPI debit','Toll') GROUP BY bank HAVING SUM(paise)>0 ORDER BY SUM(paise) DESC";
+        try(Store helper=new Store(this);Cursor rows=helper.getReadableDatabase().rawQuery(sql,null)){
+            while(rows.moveToNext()){String bank=rows.getString(0);result.add(new BankSpend(bank,rows.getLong(1),bankColor(bank)));}
+        }catch(RuntimeException ignored){}
+        return result;
+    }
+    int bankColor(String bank){
+        String name=bank.toLowerCase(Locale.ROOT);
+        if(name.contains("axis"))return 0xff0f766e;
+        if(name.contains("sbi")||name.contains("state bank"))return 0xfff4a261;
+        int[] colors={0xff6477e8,0xffcb617c,0xff6b8e23,0xff8a5cf6};return colors[Math.floorMod(name.hashCode(),colors.length)];
+    }
+    String percent(long amount,long total){return total<=0?"0%":String.format(Locale.ENGLISH,"%.1f%%",amount*100.0/total);}
     ArrayList<AccountFlow> loadAccountFlows(){
         ArrayList<AccountFlow> result=new ArrayList<>();
         String sql="SELECT bank,instrument,last4,SUM(CASE WHEN kind IN ('Credit','Refund') THEN paise ELSE 0 END),SUM(CASE WHEN kind IN ('Purchase','Debit','UPI debit','Toll') THEN paise ELSE 0 END) FROM alert WHERE last4<>'' AND instrument NOT IN ('','Card') GROUP BY bank,instrument,last4 HAVING SUM(CASE WHEN kind IN ('Credit','Refund','Purchase','Debit','UPI debit','Toll') THEN paise ELSE 0 END)>0 ORDER BY bank,instrument,last4";
@@ -164,13 +207,18 @@ public final class MainActivity extends Activity {
         try(Store helper=new Store(this);Cursor row=helper.getReadableDatabase().rawQuery("SELECT COALESCE(SUM(paise),0),COUNT(*) FROM alert WHERE "+filter+" AND stamp>=? AND stamp<?",new String[]{String.valueOf(bounds[0]),String.valueOf(bounds[1])})){
             if(row.moveToFirst()){total=row.getLong(0);count=row.getInt(1);}
         }catch(RuntimeException ignored){}
-        LinearLayout summary=panel(page);summary.addView(label(heading,15,MUTED,true));summary.addView(label(money(total),30,NAVY,true));summary.addView(label(count+" captured alerts",13,MUTED,false));
+        addAmountHero(page,heading.toUpperCase(Locale.ROOT),total,count+" captured alerts this month");
         addStoredAlertList(listTitle,"SELECT bank,instrument,last4,kind,paise,stamp FROM alert WHERE "+filter+" ORDER BY stamp DESC LIMIT 100",null,empty);
     }
     void renderUpcomingTab(){
         if(sample){renderSampleEvents("Upcoming examples",new String[]{"Statement due · ₹1,250.00\nSBI Card •9012 · 20 Dec","Upcoming autopay · ₹250.00\nAxis Bank · Account •1234 · 20 Dec"});page.addView(label("Only explicitly dated alerts are shown. Subscriptions are not inferred from repeated past purchases.",12,MUTED,false));return;}
+        String today=date(System.currentTimeMillis(),"yyyy-MM-dd");long total=0;int count=0;
+        try(Store helper=new Store(this);Cursor row=helper.getReadableDatabase().rawQuery("SELECT COALESCE(SUM(paise),0),COUNT(*) FROM alert WHERE kind IN ('Statement due','Upcoming autopay') AND due>=?",new String[]{today})){
+            if(row.moveToFirst()){total=row.getLong(0);count=row.getInt(1);}
+        }catch(RuntimeException ignored){}
+        addAmountHero(page,"UPCOMING ALERT AMOUNT",total,count+" dated alerts · verify with your bank");
         page.addView(label("Shows dated statement due and scheduled autopay alerts. A recurring subscription is shown only when the alert explicitly identifies a scheduled payment.",12,MUTED,false));
-        addStoredAlertList("Upcoming payments","SELECT bank,instrument,last4,kind,paise,stamp,due FROM alert WHERE kind IN ('Statement due','Upcoming autopay') AND due>=? ORDER BY due,stamp DESC LIMIT 100",new String[]{date(System.currentTimeMillis(),"yyyy-MM-dd")},"No future dated payment alerts captured yet.");
+        addStoredAlertList("Upcoming payments","SELECT bank,instrument,last4,kind,paise,stamp,due FROM alert WHERE kind IN ('Statement due','Upcoming autopay') AND due>=? ORDER BY due,stamp DESC LIMIT 100",new String[]{today},"No future dated payment alerts captured yet.");
         page.addView(label("Reported by the alert. Verify whether a statement is still unpaid; RupeeBook does not confirm balances.",12,MUTED,false));
     }
     void renderSampleEvents(String title,String[] events){
@@ -238,6 +286,19 @@ public final class MainActivity extends Activity {
         LinearLayout card=column();card.setPadding(dp(17),dp(15),dp(17),dp(15));GradientDrawable bg=roundShape(Color.WHITE,dp(20));card.setBackground(bg);card.setElevation(dp(2));card.setClipToOutline(true);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);parent.addView(card,lp);return card;
     }
+    void addAmountHero(LinearLayout parent,String title,long amount,String caption){
+        LinearLayout hero=column();hero.setPadding(dp(19),dp(15),dp(19),dp(16));
+        GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff173b57,0xff0f766e});gradient.setCornerRadius(dp(23));hero.setBackground(gradient);hero.setElevation(dp(3));
+        TextView kicker=label(title,11,0xffb9ddd5,true);kicker.setLetterSpacing(.09f);hero.addView(kicker);
+        TextView value=label(money(animateAmounts?0:amount),31,Color.WHITE,true);value.setPadding(0,dp(1),0,dp(1));hero.addView(value);
+        hero.addView(label(caption,12,0xffd7e7e6,false));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(12);parent.addView(hero,params);
+        if(animateAmounts)rollAmount(value,amount);
+    }
+    void rollAmount(TextView view,long target){
+        ValueAnimator animator=ValueAnimator.ofInt(0,100);animator.setDuration(820);animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.addUpdateListener(a->{int step=(Integer)a.getAnimatedValue();long value=(target/100)*step+((target%100)*step)/100;view.setText(money(value));});animator.start();
+    }
     Button button(String text){Button b=new Button(this);b.setText(text);styleButton(b,false);return b;}
     void styleButton(Button b,boolean primary){
         int fill=primary?GREEN:0xfff0f6f5;int ink=primary?Color.WHITE:NAVY;
@@ -265,6 +326,25 @@ public final class MainActivity extends Activity {
     static final class AccountFlow{
         final String bank,instrument,last4;final long inPaise,outPaise;
         AccountFlow(String bank,String instrument,String last4,long inPaise,long outPaise){this.bank=bank;this.instrument=instrument;this.last4=last4;this.inPaise=inPaise;this.outPaise=outPaise;}
+    }
+    static final class BankSpend{
+        final String bank;final long paise;final int color;
+        BankSpend(String bank,long paise,int color){this.bank=bank;this.paise=paise;this.color=color;}
+    }
+    final class BankPieChart extends View{
+        final ArrayList<BankSpend> banks;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        BankPieChart(ArrayList<BankSpend> banks){super(MainActivity.this);this.banks=banks;setLayerType(View.LAYER_TYPE_SOFTWARE,null);setContentDescription(summary(banks));}
+        String summary(ArrayList<BankSpend> values){long total=0;for(BankSpend bank:values)total+=bank.paise;StringBuilder out=new StringBuilder("Pie chart of captured expenditure by bank. Not a live balance. Total ").append(money(total)).append(". ");for(BankSpend bank:values)out.append(bank.bank).append(": ").append(money(bank.paise)).append(" ( ").append(percent(bank.paise,total)).append(" ). ");return out.toString();}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){int height=dp(204);setMeasuredDimension(resolveSize(MeasureSpec.getSize(widthSpec),widthSpec),resolveSize(height,heightSpec));}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);long total=0;for(BankSpend bank:banks)total+=bank.paise;if(total<=0)return;
+            float diameter=Math.min(getWidth()*.68f,getHeight()-dp(10));float cx=getWidth()/2f,cy=getHeight()/2f;RectF pie=new RectF(cx-diameter/2,cy-diameter/2,cx+diameter/2,cy+diameter/2);float start=-90f;
+            paint.setStyle(Paint.Style.FILL);
+            for(BankSpend bank:banks){float sweep=360f*((float)bank.paise/(float)total);paint.setColor(bank.color);canvas.drawArc(pie,start,sweep,true,paint);start+=sweep;}
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));paint.setColor(Color.WHITE);start=-90f;
+            for(BankSpend bank:banks){float sweep=360f*((float)bank.paise/(float)total);canvas.drawArc(pie,start,sweep,true,paint);start+=sweep;}
+            paint.setStyle(Paint.Style.FILL);
+        }
     }
     final class AccountFlowChart extends View{
         final ArrayList<AccountFlow> flows;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);

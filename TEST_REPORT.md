@@ -1,7 +1,7 @@
 # RupeeBook synthetic test report
 
 **Run date:** 2026-12-06  
-**Result:** 43/43 parser use cases passed; Android 14 emulator checks passed for the listed synthetic flows and all four dashboard tabs.
+**Result:** 43/43 parser use cases passed; Android 14 emulator checks passed for the listed synthetic flows, five account identifiers, and all four dashboard tabs.
 
 All alert text and amounts in this run were synthetic. No real messages, OTPs, card numbers, or bank accounts were used.
 
@@ -75,5 +75,14 @@ Test environment: `RupeeBookTest`, Android 14 / API 34 ARM64 AVD, Pixel 2 profil
 | Credit tab | Synthetic ₹725 incoming credit appeared under credits; did not inflate spending | PASS |
 | Debit tab | Synthetic ₹50 purchase appeared under outgoing alerts | PASS |
 | Upcoming tab | Explicit dated-payment list and empty state appeared when no future alert existed | PASS |
+| Top navigation | Accounts, Credit, Debit and Upcoming tabs appeared under the brand and opened in place | PASS |
+| Five account identifiers | Account graph listed Axis account 1234, Axis credit card 4535, Axis debit card 1111, Axis account 5678, and SBI Card 9012 separately | PASS |
+| All-bank expenditure pie | Axis Bank ₹255.00 (42.1%) and SBI Card ₹350.00 (57.9%); ₹605.00 total | PASS |
+| Incoming-credit exclusion | The ₹725.00 Axis account credit stayed out of the expenditure pie and debit total | PASS |
+| Multi-account debit total | Debit tab rolled to ₹605.00 across four outgoing alerts | PASS |
+| Reimport after synthetic account alerts | 6 SMS checked, 0 new supported alerts saved; no duplicate rows | PASS |
+| Tab total animation | Headline totals rolled to the captured credit, debit, upcoming and spending totals on tab selection | PASS |
 
 The notification test used a temporary synthetic app with the allowlisted Axis package name; that test app was uninstalled afterward. This verifies package filtering and listener parsing, but does not verify notification wording from the real Axis or SBI Card apps. No real bank apps or accounts were used.
+
+For the multi-account run, three temporary synthetic SMS alerts were injected into the emulator. The existing synthetic Axis purchase and incoming credit remained in the local test ledger. The pie's bank sums and the five account identifiers were read back from the app's accessible chart descriptions; no production or personal records were involved.

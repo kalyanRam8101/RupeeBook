@@ -2,7 +2,7 @@
 
 Native Android app for reading supported Axis Bank and SBI Card SMS and app notification alerts, locally. The app has no server, network permission, analytics or cloud sync. It does not become the default Messages app. Synthetic end-to-end SMS and notification checks have passed; real Axis/SBI app notification wording still needs confirmation.
 
-The dashboard has four tabs: **Accounts** shows a graph of captured credits and spending by identified account (not a live balance), **Credit** shows incoming money and refunds, **Debit** shows outgoing and payment alerts, and **Upcoming** shows explicitly dated statement and autopay alerts. Recurring subscriptions are not inferred from past purchases.
+The dashboard has four top tabs below the logo: **Accounts** shows total captured spending in a bank-by-bank pie chart plus account-level flow (not a live balance), **Credit** shows incoming money and refunds, **Debit** shows outgoing and payment alerts, and **Upcoming** shows explicitly dated statement and autopay alerts. The headline amount rolls when a tab opens. Recurring subscriptions are not inferred from past purchases.
 
 ## Build from VS Code
 
@@ -42,5 +42,6 @@ With one emulator running, install with **adb -e install -r app/build/outputs/ap
 - The work-managed phone blocked installation; its settings were not changed. Real Axis/SBI app notification wording still needs confirmation against those apps.
 - The source ZIP does not contain the previous signing key, APK, emulator image, local database, or personal SMS.
 - The four dashboard tabs were opened in the Android 14 emulator. The Credit tab showed the synthetic ₹725 incoming credit; Debit showed the ₹50 purchase; Upcoming showed an empty state when there were no dated future alerts. Accounts exposes the captured-flow graph and access controls.
+- Five synthetic account/card identifiers were checked in one emulator ledger. The account graph listed each separately; the spending pie grouped Axis Bank at ₹255 and SBI Card at ₹350 (₹605 total), excluding the ₹725 incoming credit. See **TEST_REPORT.md**.
 
 See **AGENTS.md** for the coding handoff.
