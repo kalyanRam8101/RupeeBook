@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.kalyan.rupeebook'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.kalyan.rupeebook'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-pilot'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+
+// Standalone Java smoke test: no Android device or test framework required.
+def parserSmokeClasses = layout.buildDirectory.dir('parserSmoke/classes')
+tasks.register('compileParserSmoke', JavaCompile) {
+    source = files(
+        'src/main/java/com/kalyan/rupeebook/Parser.java',
+        rootProject.file('tests/ParserSmoke.java')
+    )
+    classpath = files()
+    destinationDirectory.set(parserSmokeClasses)
+    options.release.set(17)
+    options.encoding = 'UTF-8'
+}
+tasks.register('parserSmoke', JavaExec) {
+    group = 'verification'
+    description = 'Runs synthetic bank SMS parser tests.'
+    dependsOn 'compileParserSmoke'
+    classpath = files(parserSmokeClasses)
+    mainClass.set('com.kalyan.rupeebook.ParserSmoke')
+}
