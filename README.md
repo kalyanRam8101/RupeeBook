@@ -45,3 +45,5 @@ With one emulator running, install with **adb -e install -r app/build/outputs/ap
 - Synthetic emulator alerts across four banks were used to verify the pie chart and Credit/Debit bank breakdowns. See **TEST_REPORT.md** for the four-bank amounts and account identifiers.
 
 See **AGENTS.md** for the coding handoff.
+# RupeeBook
+# RupeeBook
