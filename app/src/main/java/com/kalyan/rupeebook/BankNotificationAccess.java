@@ -9,9 +9,7 @@ final class BankNotificationAccess {
     private BankNotificationAccess() {}
 
     static String bankForPackage(String packageName) {
-        if("com.axis.mobile".equals(packageName))return "Axis Bank";
-        if("com.ge.capital.konysbiapp".equals(packageName))return "SBI Card";
-        return "";
+        return BankSources.notificationBank(packageName);
     }
 
     static boolean enabled(Context context) {

@@ -168,6 +168,8 @@ public final class MainActivity extends Activity {
         String name=bank.toLowerCase(Locale.ROOT);
         if(name.contains("axis"))return 0xff0f766e;
         if(name.contains("sbi")||name.contains("state bank"))return 0xfff4a261;
+        if(name.contains("hdfc"))return 0xffd74444;
+        if(name.contains("union"))return 0xff4778c7;
         int[] colors={0xff6477e8,0xffcb617c,0xff6b8e23,0xff8a5cf6};return colors[Math.floorMod(name.hashCode(),colors.length)];
     }
     String percent(long amount,long total){return total<=0?"0%":String.format(Locale.ENGLISH,"%.1f%%",amount*100.0/total);}
@@ -267,7 +269,7 @@ public final class MainActivity extends Activity {
     }
     void askNotificationAccess(){
         new AlertDialog.Builder(this).setTitle("Allow bank app notification access?")
-            .setMessage("Android notification access can expose notification content from apps on this phone to a listener. RupeeBook filters for the official Axis Mobile and SBI Card app packages before reading text, parses supported alerts on this device, and stores only extracted transaction details. It does not save or send notification text. Continue to Android settings to choose whether to enable RupeeBook; you can turn access off there at any time.")
+            .setMessage("Android notification access can expose notification content from apps on this phone to a listener. RupeeBook filters for the official Axis Mobile, SBI Card, HDFC Bank and Union ease app packages before reading text, parses supported alerts on this device, and stores only extracted transaction details. It does not save or send notification text. Continue to Android settings to choose whether to enable RupeeBook; you can turn access off there at any time.")
             .setNegativeButton("Not now",null).setPositiveButton("Open Android settings",(d,w)->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))).show();
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
@@ -279,7 +281,7 @@ public final class MainActivity extends Activity {
         if(status!=null)status.setText("Inbox import: "+(read?"allowed":"not available")+"\nNew SMS: "+(receive&&enabled()?"allowed":"not available"));
         if(live!=null){long t=getPreferencesFile().getLong("live",0);live.setText(t==0?"No live alert captured yet.":"Last live capture: "+date(t,"d MMM, h:mm a"));}
         boolean notificationAllowed=BankNotificationAccess.enabled(this);
-        if(notificationStatus!=null)notificationStatus.setText("Axis Mobile and SBI Card notifications: "+(notificationAllowed?"access allowed":"access not allowed"));
+        if(notificationStatus!=null)notificationStatus.setText("Supported bank app notifications: "+(notificationAllowed?"access allowed":"access not allowed"));
         if(notificationAccessButton!=null){String text=notificationAllowed?"Manage notification access":"Enable bank notification access";if(!text.contentEquals(notificationAccessButton.getText())){notificationAccessButton.setText(text);styleButton(notificationAccessButton,!notificationAllowed);}}
         if(access!=null)access.setEnabled(!importing&&(!read||!receive||!enabled()));
         if(scan!=null)scan.setEnabled(!importing&&read&&enabled());

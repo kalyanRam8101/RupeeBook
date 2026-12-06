@@ -20,6 +20,7 @@ android {
 def parserSmokeClasses = layout.buildDirectory.dir('parserSmoke/classes')
 tasks.register('compileParserSmoke', JavaCompile) {
     source = files(
+        'src/main/java/com/kalyan/rupeebook/BankSources.java',
         'src/main/java/com/kalyan/rupeebook/Parser.java',
         rootProject.file('tests/ParserSmoke.java')
     )

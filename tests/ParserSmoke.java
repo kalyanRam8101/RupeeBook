@@ -29,6 +29,11 @@ public final class ParserSmoke {
     cases++;
   }
 
+  static void expectSource(String name,String actual,String expected) {
+    if(!expected.equals(actual))throw new AssertionError(name+": expected "+expected+", got "+actual);
+    cases++;
+  }
+
   public static void main(String[] args) {
     expect("Axis credit-card purchase","AX-AXISBK","INR 50.00 spent on Axis Bank Credit Card no. XX4535 at TEST SHOP.","Axis Bank","Credit card","4535","Purchase",5000,"");
     expect("Axis UPI debit","VM-AXISBK-T","INR 100.02 debited from A/c no. XX1234 via UPI.","Axis Bank","Account","1234","UPI debit",10002,"");
@@ -57,6 +62,37 @@ public final class ParserSmoke {
     expectBank("SBI app notification format","SBI Card","SBI Card payment of Rs. 800.00 received for card ending 9012.","Credit card","9012","Card repayment",80000);
     expect("SBI instrument without last four","VM-SBICRD","INR 20.00 spent on SBI Card at TEST SHOP.","SBI Card","Credit card","","Purchase",2000,"");
     expect("Axis ambiguous instrument","AX-AXISBK","INR 20.00 spent at TEST SHOP.","Axis Bank","","","Debit",2000,"");
+
+    expect("HDFC credit-card purchase","HDFCBK","INR 450.75 spent on HDFC Bank Credit Card XX8811 at TEST SHOP.","HDFC Bank","Credit card","8811","Purchase",45075,"");
+    expect("HDFC account debit","HDFCBK","INR 2,750.50 debited from A/c XX7341 at ATM.","HDFC Bank","Account","7341","Debit",275050,"");
+    expect("HDFC UPI debit sender variant","VM-HDFCBN","INR 275.50 debited from A/c XX7341 via UPI.","HDFC Bank","Account","7341","UPI debit",27550,"");
+    expect("HDFC incoming credit","HDFCBK","INR 18,000.00 credited to your account XX7341 from ACME LTD.","HDFC Bank","Account","7341","Credit",1800000,"");
+    expect("HDFC card refund","HDFCBN","Refund of INR 125.50 to HDFC Bank Credit Card XX8811.","HDFC Bank","Credit card","8811","Refund",12550,"");
+    expect("HDFC credit-card repayment","HDFCBK","Payment of INR 900.00 received for HDFC Bank Credit Card XX8811.","HDFC Bank","Credit card","8811","Card repayment",90000,"");
+    expect("HDFC scheduled autopay","HDFCBK","Autopay INR 700.00 will be debited from Account XX7341 scheduled for 20-Dec-2026.","HDFC Bank","Account","7341","Upcoming autopay",70000,"2026-12-20");
+    expectBank("HDFC app notification format","HDFC Bank","HDFC Bank: INR 95.00 debited from Account XX7341 via UPI.","Account","7341","UPI debit",9500);
+
+    expect("Union ATM withdrawal","UNIONB","INR 9,752.25 withdrawn from Account XX6102 at ATM.","Union Bank of India","Account","6102","Debit",975225,"");
+    expect("Union debit-card spend","VM-UNIONB","INR 345.00 used on Debit Card XX7412 at TEST SHOP.","Union Bank of India","Debit card","7412","Debit",34500,"");
+    expect("Union incoming deposit","UNIONB","INR 5,000.00 credited to Account XX6102 from CUSTOMER.","Union Bank of India","Account","6102","Credit",500000,"");
+    expect("Union incoming transfer","AD-UNIONB","You received INR 850.50 from ALICE into account XX6102.","Union Bank of India","Account","6102","Credit",85050,"");
+    expect("Union debit-card refund","UNIONB","Refund of INR 75.25 to Debit Card XX7412.","Union Bank of India","Debit card","7412","Refund",7525,"");
+    expect("Union credit-card repayment","UNIONB","Payment of INR 600.00 received for Union Bank of India Credit Card XX7499.","Union Bank of India","Credit card","7499","Card repayment",60000,"");
+    expect("Union scheduled autopay","VM-UNIONB","Autopay INR 750.00 will be debited from Account XX6102 scheduled for 21-Dec-2026.","Union Bank of India","Account","6102","Upcoming autopay",75000,"2026-12-21");
+    expect("Union transfer to own account","UNIONB","INR 250.00 debited from A/c XX6102 for transfer to self.","Union Bank of India","Account","6102","Transfer",25000,"");
+    expectBank("Union ease notification format","Union Bank of India","Union Bank of India: INR 325.00 debited from Account XX6102 via UPI.","Account","6102","UPI debit",32500);
+
+    expectSource("Axis app package",BankSources.notificationBank("com.axis.mobile"),"Axis Bank");
+    expectSource("SBI Card app package",BankSources.notificationBank("com.ge.capital.konysbiapp"),"SBI Card");
+    expectSource("HDFC Bank app package",BankSources.notificationBank("com.hdfcbank.android.now"),"HDFC Bank");
+    expectSource("Union ease app package",BankSources.notificationBank("com.infrasoft.uboi"),"Union Bank of India");
+    expectSource("Unsupported app package",BankSources.notificationBank("com.example.fakebank"),"");
+
+    reject("HDFC OTP is ignored","HDFCBK","OTP 123456 for INR 500 spent on Credit Card XX8811.");
+    reject("HDFC declined spend is ignored","HDFCBN","INR 450.75 spent on HDFC Bank Credit Card XX8811 was declined.");
+    reject("Union failed debit is ignored","UNIONB","Transaction failed. INR 975.25 debited from Account XX6102.");
+    reject("Union missing amount is ignored","UNIONB","Your Union Bank account XX6102 was debited.");
+    reject("Spoofed HDFC-like sender is ignored","XX-HDFCBKX","INR 50 credited to Account XX7341.");
     reject("OTP is ignored","AX-AXISBK","OTP 123456 for INR 500 spent on Credit Card XX4535.");
     reject("Failed transaction is ignored","AX-AXISBK","Transaction failed. INR 50 debited from A/c XX1234.");
     reject("Declined transaction is ignored","SBICRD","INR 50 spent on SBI Card ending 9012 was declined.");
@@ -83,7 +119,7 @@ public final class ParserSmoke {
     }
     if(spend!=10000)throw new AssertionError("expected synthetic purchase total ₹100, got "+spend);
     cases++;
-    if(cases!=43)throw new AssertionError("expected 43 cases, got "+cases);
-    System.out.println(cases+" synthetic alert use cases passed, including incoming money and the ₹100 spending total");
+    if(cases!=70)throw new AssertionError("expected 70 cases, got "+cases);
+    System.out.println(cases+" synthetic alert and bank-source use cases passed across Axis, SBI Card, HDFC and Union Bank");
   }
 }

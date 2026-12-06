@@ -20,18 +20,13 @@ final class Parser {
     static final Pattern DUE=p("(?:due\\s+(?:date|on|by)|pay\\s+by|scheduled\\s+(?:for|on))\\s*[:=]?\\s*(\\d{1,2}[ /-][a-z]{3,9}[ /-]\\d{2,4}|\\d{1,2}[./-]\\d{1,2}[./-]\\d{2,4}|\\d{4}-\\d{2}-\\d{2})\\b");
     static final Pattern ID=p("\\b(credit\\s+card|debit\\s+card|(?:a/c|acct|account)(?:\\s+(?:no\\.?|number))?|card)\\s*(?:(?:no\\.?|number|ending(?:\\s+(?:in|with))?|xx|[x*•:.-])\\s*)*(\\d{4})(?!\\d)");
     static final Pattern FASTAG_ID=p("\\bfastag\\s*(?:(?:ending(?:\\s+(?:in|with))?|[x*•:.-])\\s*)+(\\d{4})(?!\\d)");
-    static String bank(String sender) {
-        String key=sender.toUpperCase(Locale.ROOT).trim().replaceFirst("^[A-Z0-9]{2}-","").replaceFirst("-[A-Z]$","");
-        if (key.equals("AXISBK")||key.equals("AXISCC")||key.equals("AXISUP")||key.equals("AXISFT")) return "Axis Bank";
-        if (key.equals("SBICRD")||key.equals("SBICAR")) return "SBI Card";
-        return "";
-    }
+    static String bank(String sender) { return BankSources.smsBank(sender); }
     static Entry parse(String sender,String body) {
         String b=bank(sender);
         return parseBank(b,body);
     }
     static Entry parseBank(String b,String body) {
-        if(b==null||(!b.equals("Axis Bank")&&!b.equals("SBI Card"))||body==null) return null;
+        if(!BankSources.supports(b)||body==null) return null;
         String s=body.replace('\u00a0',' ').replaceAll("\\s+"," ").trim();
         if(has(s,"\\b(?:otp|one[ -]time password|verification code|declined|failed|unsuccessful|not processed|not completed|not debited)\\b")) return null;
         boolean tag=has(s,"\\bfastag\\b");
